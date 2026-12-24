@@ -1,0 +1,35 @@
+# 本机设置（含 API 密钥）、上传的图纸和任务结果
+data/
+.env
+.env.*
+settings.json
+
+# 运行环境和依赖
+runtime/
+.venv/
+__pycache__/
+*.pyc
+
+# 真实图纸和生成的模型：只提交 samples/ 里的示例图
+*.pdf
+*.dwg
+*.dxf
+!samples/*.pdf
+!samples/*.dxf
+*.step
+*.stp
+*.brep
+*.stl
+*.obj
+*.glb
+*.mac
+*.rvm
+*.zip
+*.log
+
+# 编辑器和系统文件
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db

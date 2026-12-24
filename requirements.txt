@@ -1,0 +1,20 @@
+# Python 3.12, Windows x64
+fastapi==0.168.1
+uvicorn==0.58.0
+python-multipart==0.0.34
+pydantic==2.14.4
+ezdxf==1.4.5
+pypdfium2==5.13.0
+pillow==13.0.0
+numpy==2.5.5
+openai==3.71.0
+# 本机离线 OCR
+rapidocr-onnxruntime==1.4.4
+onnxruntime==1.32.0
+opencv-python-headless==5.1.0.95
+pyclipper==1.4.0
+shapely==2.2.0
+# 桌面窗口（可选）
+pywebview==6.2.1
+# 仅在使用「真实 AM12」模式时需要：
+# pywinauto>=0.6.8
