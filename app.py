@@ -26,7 +26,7 @@ def _check_dependencies() -> None:
             missing.append(package)
     if missing:
         print("缺少依赖：" + ", ".join(missing))
-        print("请完整解压 Windows 离线包后双击 启动.bat。源码环境依赖见 requirements.txt。")
+        print("请双击 start.bat 自动安装，或参考 README 手动安装。")
         sys.exit(1)
 
 

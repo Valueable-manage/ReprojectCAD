@@ -1,122 +1,88 @@
 # 2dto3d · AI 二维图纸自动三维建模
 
-上传二维工程图，由多模态大模型识别视图、零件和尺寸，自动生成 CAD 三维模型。
+中文 | [English](README.en.md)
 
-![从二维图纸到三维模型](docs/images/cover.jpg)
+把二维工程图变成 CAD 三维模型。多模态大模型负责看图和拆分零件，程序负责量尺寸、建实体，再把模型投影回图纸逐线核对，有差异就退回修改。
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB) ![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011-14191c) ![CAD](https://img.shields.io/badge/CAD-OpenCASCADE-ff5a1f)
+**输入**：PDF、DXF、DWG、PNG、JPG　**输出**：STEP、B-Rep、OBJ、STL、GLB，以及 AVEVA Marine（AM12）建模宏（实验性）
 
-## 它能做什么
+![同一张图纸，三个大模型的建模结果](docs/images/compare.jpg)
 
-- **读多种图纸**：PDF、DXF、DWG、PNG、JPG，矢量图和扫描件都支持
-- **AI 自己动手建模**：模型通过工具分视图、放大查看、量线、建模，再把结果叠回原图检查
-- **尺寸由程序测量**：程序在图纸上量线并换算比例，不靠大模型目测
-- **生成真正的 CAD 实体**：用 OpenCASCADE 建模，检查实体是否有效、闭合，并回读 STEP 核对
-- **不确定就说不确定**：图纸证明不了的内容会列为“待确认”，交给人工复核
-- **输出**：STEP、B-Rep、OBJ、STL，以及 AVEVA Marine（AM12）建模宏
+上图是同一张真实图纸的三次测试，标签为当次使用的大模型。为保护来源信息，不附原图。
 
-## 效果
+## 工作原理
 
-### 同一张图纸，三个大模型
+1. **分视图**：大模型查看整张图，标出主视图、侧视图和俯视图。
+2. **测量**：大模型自己放大看细节，线条位置和尺寸由程序在图上量出，不靠大模型目测。
+3. **列零件**：用长方体、圆柱、圆锥、拉伸体、回转体、弯管和孔描述模型，每个零件都有位置、尺寸和依据。
+4. **对图**：程序把零件投影回各个视图，找出对不上的边、没有对应零件的线，以及画在空白处的零件。
+5. **修正**：差异退回给大模型修改，最多 5 轮，保留最好的一轮。图纸证明不了的内容列为“待确认”。
+6. **输出**：用 OpenCASCADE 生成实体，检查是否有效、闭合，再导出文件。
 
-![三个大模型的结果对比](docs/images/compare.jpg)
+以上是 PDF 和图片的流程。DXF 和 DWG 走另一条流程：程序先直接读取图元，整理出视图、轮廓和尺寸，再由大模型生成建模方案，还没有接入上面的多轮量线和对图。
 
-### 更多测试结果
+## 更多结果
 
-![更多测试结果](docs/images/results.jpg)
+![卧式储罐、斜梯平台和直爬梯的建模结果](docs/images/results.jpg)
 
-以上是真实图纸的测试结果，标签为当次使用的大模型。为保护来源信息，只展示三维模型，不附原图。这些是外形模型，标为“待确认”的部分需要人工核对。
-
-### 内置示例
-
-![散货船示例](docs/images/sample-ship.jpg)
-
-`samples/` 里有 8 张自制示例图纸，可以直接用来试。上图由规则算法识别，没有使用大模型。
-
-### 建模画面
-
-![建模画面](docs/images/running.jpg)
-
-## 工作流程
-
-```mermaid
-flowchart LR
-    A[上传图纸] --> B[AI 分视图]
-    B --> C[放大查看、量线]
-    C --> D[AI 提交零件]
-    D --> E[叠回原图对照]
-    E -- 有差异 --> C
-    E -- 通过 --> F[生成 CAD 实体]
-    F --> G[投影核对]
-    G --> H[输出 STEP / OBJ / STL / 宏]
-```
-
-PDF 和图片走上面的流程。每张图最多调用 AI 20 次、建模 5 次，连续两次没有改进就收尾，避免无止境地消耗 token。DXF 和 DWG 目前走另一条流程，还没有接入这套工具。
-
-## 安装
-
-需要 Windows 10/11 64 位和 [Python 3.12](https://www.python.org/downloads/)，磁盘预留约 3 GB。
-
-1. 下载或克隆本仓库，放到路径较短的文件夹
-2. 双击 `安装.bat`，它会创建独立环境并安装依赖和 CAD 内核
-3. 双击 `启动.bat`，浏览器会自动打开 `http://127.0.0.1:8765/`
-
-想用独立窗口，双击 `桌面窗口.bat`（需要 Microsoft Edge WebView2）。读取 DWG 需要另装免费的 [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter)。
-
-## 配置大模型
-
-在界面的“设置 → AI 模型”里选择接口、粘贴 API Key，再点“测试连接”。模型必须能看图，并支持工具调用。
-
-| 接口 | 环境变量（可选） |
+| 示例图纸：散货船 | 建模画面 |
 |---|---|
-| 智谱 GLM | `ZHIPUAI_API_KEY` |
-| OpenAI | `OPENAI_API_KEY` |
-| 阿里云百炼（通义千问） | `DASHSCOPE_API_KEY` |
-| DeepSeek | `DEEPSEEK_API_KEY` |
-| 自定义 / 内网模型 | 任何兼容 OpenAI 的接口 |
+| ![散货船示例的图纸和模型](docs/images/sample-ship.jpg) | ![正在建模的界面](docs/images/running.jpg) |
 
-> **注意**
-> - API Key 以明文保存在本机的 `data/settings.json`。`data/` 已被 `.gitignore` 排除，请不要手动提交。
-> - 建模时，图纸裁图、尺寸和文字会发送给所选的大模型接口，请先确认图纸允许外发。
+这两张图用的是自带 DXF 示例，结果来自程序的规则识别，没有使用大模型。
+
+## 快速开始
+
+需要 Windows 10/11 64 位和 [Python 3.12（64 位）](https://www.python.org/downloads/)，磁盘预留约 3 GB。
+
+1. 下载本仓库，解压到路径较短的文件夹。
+2. 双击 `start.bat`。首次启动会自动安装依赖，之后直接启动，浏览器会打开 `http://127.0.0.1:8765/`。
+3. 在“设置 → AI 模型”里选择接口，填写 API Key 并测试连接。所有图纸都需要大模型才能建模。
+4. 选一张自带的 DXF 示例，或上传自己的图纸，开始建模。想试 PDF 流程，可以上传 `samples/四柱设备支座-测试图.pdf`。
+
+支持智谱 GLM、OpenAI、阿里云百炼（通义千问）、DeepSeek，以及任何兼容 OpenAI 的接口。所选模型必须**能看图并支持工具调用**。
+
+上面那张对比图纸，每次建模用了约 4.5 到 12 分钟、33 万到 127 万 token，费用取决于所选模型。
+
+可选功能：
+
+- 独立窗口：双击 `start-desktop.bat`，需要 Microsoft Edge WebView2。
+- 读取 DWG：另装免费的 [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter)。
+
+## 适用范围和限制
+
+适合带尺寸的设备外形图和零件图，最好有主视图，再加侧视图或俯视图。
+
+- 结果是外形模型，**未经工程师核对，不要直接用于制造**。
+- 小零件可能遗漏或有偏差，同一张图每次的结果也会不同。
+- 不支持光顺曲面，船体用水线分层简化表示。
+- AM12 宏只在演示模式下测试过，还没有在真实 AVEVA Marine 中验证。
+
+## 隐私
+
+- 建模时，图纸图像、尺寸和文字会发送给你选择的大模型接口。请先确认图纸允许外发，保密图纸请用内网模型。
+- 上传的图纸、结果和明文 API Key 都保存在本机的 `data/` 文件夹。它已被 `.gitignore` 排除，**不要提交或分享**。
+- 服务只监听本机地址 `127.0.0.1`。
 
 ## 目录结构
 
-```
-app.py                 启动入口
-core/                  后端
-  agent.py               AI 用工具建模的主循环
-  workbench.py           给 AI 用的工具：放大、量线、建模、对图
-  ai_planner.py          各家大模型接口的适配
-  prep*.py  ruler.py     图纸预处理、比例换算和测量
-  cad_worker.py          在独立进程中生成和检查 CAD 实体
-  projection_*.py        把模型投影回图纸核对
-  pml.py  am12.py        生成 AM12 宏，演示或真实执行
-  jobs.py  server.py     任务流程和本地 Web 接口
-web/                   前端：原生 JavaScript 和 Three.js
-samples/               示例图纸，可用 make_samples.py 重新生成
-tests/                 自动化测试
-```
+| 路径 | 内容 |
+|---|---|
+| `core/agent.py` | 大模型的工具、提示词和主循环 |
+| `core/workbench.py` | 分视图、量线、叠图和检查 |
+| `core/compare.py`、`core/shapes.py` | 零件形状和投影对比 |
+| `core/cad_worker.py`、`core/pml.py` | CAD 实体和 AM12 宏 |
+| `core/jobs.py`、`core/server.py` | 任务流程和本地接口 |
+| `web/` | 前端：原生 JavaScript 和 Three.js，无需构建 |
+| `samples/` | 8 张自制示例图纸 |
+| `tests/` | 182 项测试，不需要 API Key |
 
-## 测试
+运行测试：
 
 ```bat
 .venv\Scripts\python.exe -B -X utf8 -m unittest discover -s tests -t .
 ```
 
-共 180 余项，不需要 API Key，也不会产生模型费用，全部跑完需要几分钟。
-
-## 已知限制
-
-- 只支持由长方体、圆柱、圆锥、拉伸体、回转体、弯管和孔组成的模型，不支持光顺曲面
-- 供应商外形图和扫描件只能建外形，小零件可能遗漏，结果需要人工确认
-- 船体用水线分层简化表示，不是光顺曲面
-- AM12 宏已通过演示模式测试，还没有在真实 AM12 环境中验证
-- 大模型每次的结果会有差异
-
-## 技术栈
-
-Python · FastAPI · OpenCV · RapidOCR · OpenCASCADE（CadQuery）· JavaScript · Three.js
-
 ## 第三方组件
 
-`web/vendor/` 内含 [Three.js](https://threejs.org/)，使用 MIT 许可证。AVEVA Marine 是其权利人的商标，本项目与其没有关联。
+见 [THIRD_PARTY.md](THIRD_PARTY.md)。AVEVA 和 AVEVA Marine 是 AVEVA 的商标，本项目与其没有关联。
