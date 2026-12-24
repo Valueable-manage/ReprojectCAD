@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#E9ECEB">
+  <title>AI 三维建模助手</title>
+  <link rel="icon" href="/static/assets/logo.svg?v=6" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css?v=0.13.3-12">
+  <link rel="stylesheet" href="/static/css/studio.css?v=0.13.3-12">
+</head>
+<body>
+<div class="splash" id="splash">
+  <div class="splash-grid"></div>
+  <div class="splash-glow"></div>
+  <div class="splash-inner">
+    <img class="splash-logo" src="/static/assets/logo.svg?v=6" alt="">
+    <div class="splash-title">AI 三维建模助手</div>
+    <div class="splash-sub">二维图纸 &nbsp;→&nbsp; AI 识图 &nbsp;→&nbsp; AM12 实时建模</div>
+    <div class="splash-load"><i></i></div>
+    <div class="splash-status" id="splash-status">正在启动…</div>
+  </div>
+</div>
+<div class="app">
+  <!-- ============================== side -->
+  <aside class="side">
+    <div class="side-name"><img src="/static/assets/logo.svg?v=6" alt=""><b>AI 三维<br>建模助手</b></div>
+    <nav class="nav" aria-label="主菜单">
+      <button class="nav-item active" data-page="new"><span data-icon="cube"></span>建模</button>
+      <button class="nav-item" data-page="history"><span data-icon="history"></span>历史<span class="count" id="history-count">0</span></button>
+      <button class="nav-item" data-page="settings"><span data-icon="sliders"></span>设置</button>
+      <button class="nav-item" data-page="help"><span data-icon="help"></span>说明</button>
+    </nav>
+    <div class="side-end"><span class="chip navy" id="top-mode"></span><span class="side-ai"><i class="dot" id="st-ai-dot"></i><span id="st-ai">—</span></span><small id="st-version">v—</small></div>
+  </aside>
+
+  <!-- ============================== main -->
+  <main class="main bleed" id="main">
+    <header class="topbar">
+      <h1 id="page-title">新建建模任务</h1>
+      <span class="crumb" id="page-crumb">上传二维图纸，AI 自动在 AM12 中完成三维建模</span>
+    </header>
+
+    <div class="content" id="content">
+      <!-- ============================== new task -->
+      <section class="page active" id="page-new">
+        <div class="launch" id="launch">
+          <div class="stage" id="stage"></div>
+          <div class="stage-cap" id="stage-cap"></div>
+
+          <!-- start: choose a drawing -->
+          <div class="pane active" id="pane-1">
+            <div class="start" id="upload-empty">
+              <h1>二维图纸，<br>直接变成<em>三维模型</em></h1>
+              <p class="start-sub">自动识别零件与尺寸，生成三维模型、STEP 文件和 AM12 宏。</p>
+              <button class="link-btn" id="btn-samples">使用示例图纸</button>
+              <div class="drop" id="dropzone" role="button" tabindex="0" aria-label="选择图纸文件">
+                <span class="drop-ic" data-icon="upload"></span>
+                <span class="drop-txt"><b>上传图纸</b><span>拖到这里，或点击选择文件</span><small>PDF · DXF · DWG · PNG · JPG</small></span>
+                <input type="file" id="file-input" accept=".dxf,.dwg,.pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" hidden>
+                <span class="drop-busy hidden" id="dz-busy" role="status">正在读取图纸…</span>
+              </div>
+            </div>
+            <div class="recent hidden" id="recent">
+              <h2>最近图纸</h2>
+              <div class="recent-row" id="uploads"></div>
+            </div>
+
+            <!-- the drawing is there: only what matters before starting -->
+            <aside class="setup hidden" id="upload-done">
+              <div class="setup-head"><h2 id="pv-name">—</h2><p id="pv-sub">—</p></div>
+              <form class="pager hidden" id="pdf-pages" aria-label="选择 PDF 页码">
+                <button type="button" class="btn sm icon" id="pdf-prev" aria-label="上一页"><span data-icon="arrow-left"></span></button>
+                <span>第 <input type="number" class="input num" id="pdf-page" min="1" step="1" required aria-label="页码"> <span id="pdf-total" class="num"></span></span>
+                <button type="button" class="btn sm icon" id="pdf-next" aria-label="下一页"><span data-icon="arrow-right"></span></button>
+              </form>
+              <div id="pv-note"></div>
+              <div class="field"><label for="opt-equip">设备名称</label><input class="input" id="opt-equip" maxlength="40" placeholder="例如 水龙箱-01"></div>
+              <div class="field hidden" id="thick-field"><label for="opt-thick">零件厚度（mm）</label>
+                <input class="input" id="opt-thick" type="number" min="0" step="any" placeholder="图纸未标注，请输入"><span class="hint" id="opt-thick-hint"></span></div>
+              <label class="hidden confirm-row" id="opt-am12-field"><input type="checkbox" id="opt-am12-test"> 确认仅在已登记的测试 SITE / ZONE 中执行</label>
+              <button class="go" id="btn-run" disabled><span data-icon="sparkles"></span><b>开始建模</b></button>
+              <p class="setup-note" id="engine-note" role="status"></p>
+              <details class="more" id="more">
+                <summary>高级设置</summary>
+                <div class="more-body">
+                  <div class="field" id="scale-field"><label for="opt-scale">图纸比例</label>
+                    <select class="select" id="opt-scale"><option value="">自动识别</option><option value="1">1 : 1</option><option value="2">1 : 2</option><option value="5">1 : 5</option><option value="10">1 : 10</option><option value="20">1 : 20</option><option value="50">1 : 50</option></select></div>
+                  <div class="grid2">
+                    <div class="field"><label for="opt-site">目标 SITE</label><input class="input mono" id="opt-site"></div>
+                    <div class="field"><label for="opt-zone">目标 ZONE</label><input class="input mono" id="opt-zone"></div>
+                  </div>
+                  <div class="field" id="speed-field"><label>演示速度</label><div class="seg" id="opt-speed"><button type="button" data-v="slow">慢</button><button type="button" data-v="normal" class="on">标准</button><button type="button" data-v="fast">快</button></div></div>
+                  <label class="tick"><input type="checkbox" id="opt-replace" checked> 覆盖同名设备（先删除后重建）</label>
+                  <label class="tick"><input type="checkbox" id="opt-save" checked> 执行后自动保存（SAVEWORK）</label>
+                </div>
+              </details>
+              <div class="setup-foot"><button class="link-btn" id="btn-see">查看原图</button><button class="link-btn" id="btn-reupload">更换图纸</button></div>
+              <div id="pv-runs-host"></div>
+            </aside>
+          </div>
+
+          <!-- the live run -->
+          <div class="pane run" id="pane-3">
+            <header class="run-top">
+              <div class="run-name"><b id="run-part">—</b><span id="run-file"></span></div>
+              <div class="run-tools">
+                <span class="run-mode" id="live-mode"></span>
+                <button class="btn" id="th-night" aria-pressed="false"><span data-icon="eye"></span>暗场</button>
+                <button class="btn" id="th-full" title="全屏（F11）"><span data-icon="maximize"></span>全屏</button>
+                <button class="btn hidden" id="btn-settle"><span data-icon="check"></span>用现在的结果</button>
+                <button class="btn" id="btn-cancel"><span data-icon="stop"></span>取消</button>
+              </div>
+            </header>
+            <ol class="run-steps" id="run-stages"></ol>
+            <aside class="run-parts" id="run-parts"><h3>零件 <em id="th-parts-count"></em></h3><ul id="th-parts"></ul></aside>
+            <img class="live-frame hidden" id="am-frame" alt="AM12 实时画面">
+            <pre class="run-pml" id="run-pml" aria-hidden="true"></pre>
+            <div class="run-now" aria-live="polite">
+              <div class="run-pct"><b class="num" id="run-pct">0</b><i>%</i></div>
+              <div class="run-say"><p id="run-now">正在初始化</p><small id="run-log"></small></div>
+              <div class="run-time num" id="run-time">00:00</div>
+            </div>
+            <div class="run-done hidden" id="th-done">
+              <h2 id="done-title">建模完成</h2>
+              <p id="done-sub"></p>
+              <button class="go" id="btn-show-result"><span data-icon="eye"></span><b>查看结果</b></button>
+              <button class="link-btn" id="btn-done-new">新建任务</button>
+            </div>
+            <div class="run-bar" id="run-bar"><i></i></div>
+          </div>
+        </div>
+
+        <!-- step 4 -->
+        <div class="pane" id="pane-4">
+          <div class="result-grid">
+            <div class="result-main">
+            <div class="card viewer-card">
+              <div class="viewer-tabs">
+                <button class="tab on" data-tab="3d">三维模型</button>
+                <button class="tab" data-tab="2d">原始图纸</button>
+                <button class="tab hidden" data-tab="projection">投影对照</button>
+                <span class="right" id="res-extent"></span>
+              </div>
+              <div class="viewer-host" id="res-3d">
+                <div class="vp-views">
+                  <button class="vp-btn on" data-view="iso">等轴测</button>
+                  <button class="vp-btn" data-view="front">主视</button>
+                  <button class="vp-btn" data-view="top">俯视</button>
+                  <button class="vp-btn" data-view="side">侧视</button>
+                </div>
+                <div class="vp-toggles">
+                  <button class="vp-btn on" id="tg-holes"><span data-icon="circle-dot"></span>孔</button>
+                  <button class="vp-btn" id="tg-wire"><span data-icon="grid"></span>线框</button>
+                  <button class="vp-btn" id="tg-fit"><span data-icon="maximize"></span>适应</button>
+                </div>
+                <div class="vp-hint">点击模型查看该位置的详细信息</div>
+                <div class="vp-pick hidden" id="res-pick" role="status"></div>
+              </div>
+              <div class="viewer-host hidden" id="res-2d" style="background:var(--vp-bg)">
+                <div class="am12-wait hidden" role="status" id="res-drawing-status"></div>
+                <div class="vp-toolbar hidden" id="res-pdf-tools">
+                  <button class="vp-btn" id="res-pdf-out" aria-label="缩小">−</button>
+                  <button class="vp-btn" id="res-pdf-in" aria-label="放大">＋</button>
+                  <button class="vp-btn" id="res-pdf-fit"><span data-icon="maximize"></span>适应窗口</button>
+                </div>
+              </div>
+              <div class="viewer-host hidden" id="res-projection" style="min-height:440px;height:auto;padding:14px;overflow:auto"></div>
+            </div>
+          <div class="card" id="res-list">
+            <div class="card-head" style="padding-bottom:12px"><div class="section-icon" data-icon="list"></div><h3>实体清单</h3><span class="sub" id="res-count"></span></div>
+            <div class="table-wrap"><table class="tbl" id="res-table"></table></div>
+          </div>
+            </div>
+            <div class="side-stack">
+          <div class="card result-banner">
+            <div class="ok-icon" data-icon="check"></div>
+            <div><h2 id="res-title">建模完成</h2><p id="res-sub">—</p></div>
+            <div class="actions">
+              <button class="btn" id="btn-new"><span data-icon="plus"></span>新建任务</button>
+              <a class="btn" id="btn-zip" href="#"><span data-icon="download"></span>下载全部（ZIP）</a>
+              <button class="btn primary" id="btn-open-am12"><span data-icon="external"></span>在 AM12 中打开</button>
+            </div>
+          </div>
+              <div class="card hidden" id="res-review"></div>
+              <div class="card">
+                <div class="card-head"><div class="section-icon" data-icon="folder"></div><h3>输出文件</h3>
+                  <div class="right"><button class="btn sm ghost" id="btn-reveal"><span data-icon="external"></span>打开文件夹</button></div></div>
+                <div class="card-body" style="padding-top:8px"><div class="file-list" id="res-files"></div></div>
+              </div>
+              <div class="card">
+                <div class="card-head"><div class="section-icon" data-icon="info"></div><h3>建模信息</h3></div>
+                <div class="card-body"><div class="kv" id="res-kv"></div><div id="res-warn" style="margin-top:12px"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== history -->
+      <section class="page" id="page-history">
+        <div class="ledger hidden" id="ledger"></div>
+        <div class="card"><div class="table-wrap" id="history-body"></div></div>
+      </section>
+
+      <!-- ============================== settings -->
+      <section class="page" id="page-settings">
+        <div class="settings-wrap">
+          <div class="card">
+            <div class="card-head"><div class="section-icon" data-icon="sparkles"></div><h3>AI 模型</h3><span class="sub">图纸识别与建模方案生成</span></div>
+            <div class="card-body">
+              <div class="sub-panel">
+                <h4><span class="badge sky">OpenAI 兼容</span>智谱 GLM / DeepSeek / 通义千问 / OpenAI / 公司内网模型</h4>
+                <div class="grid2">
+                  <div class="field"><label>接口配置</label><select class="select" id="set-oa-conn"></select>
+                    <span class="hint">每套配置各存自己的地址、Key 与模型列表，随时切换</span></div>
+                  <div class="field"><label>模型名称（必填）</label>
+                    <input class="input mono" id="set-oa-model" list="set-oa-model-list" placeholder="点这里选择或输入模型名">
+                    <datalist id="set-oa-model-list"></datalist>
+                    <span class="hint">必填。点输入框右侧箭头从列表里选，或直接输入模型名；留空则接口无法调用。</span></div>
+                  <div class="field"><label>接口地址（Base URL）</label><input class="input mono" id="set-oa-url" placeholder="https://api.openai.com/v1"></div>
+                  <div class="field"><label>API Key</label><input class="input mono" id="set-oa-key" type="password" placeholder="sk-…" autocomplete="off">
+                    <button class="btn sm" id="set-oa-env" type="button">从本机环境变量读取</button></div>
+                </div>
+                <div class="switch-row" style="margin-top:10px"><div class="txt"><b>大模型识图</b><span>把扫描件的页面渲染图直接发送给该接口读图建模，需要支持视觉的模型（如 qwen-vl、gpt-4o）</span></div><label class="switch"><input type="checkbox" id="set-oa-vision"><span class="track"></span></label></div>
+                <div class="switch-row" style="margin-top:10px"><div class="txt"><b>视觉模型读标注</b><span>预处理阶段把整页渲染图交给该接口读出图面标注数值，再与图上量到的距离逐个交叉校验；几何坐标始终由本机解析给出。每张图纸每次建模只调用一次，结果缓存</span></div><label class="switch"><input type="checkbox" id="set-prep-vision"><span class="track"></span></label></div>
+                <div style="margin-top:12px"><button class="btn sm" id="set-oa-fetch" type="button">获取可用模型</button><button class="btn sm" id="test-openai"><span data-icon="zap"></span>测试连接</button><span class="test-result" id="test-openai-res"></span></div>
+              </div>
+              <div class="notice info" style="margin-top:14px"><span data-icon="lock"></span><div>建模时会向所选接口发送图纸几何、尺寸、文字、标题栏信息、设备名及已有建模草案。对扫描件或 PNG/JPG 使用 AI 建模时还会发送图像，请先确认已获授权。填写的 API Key 以明文保存在本机 <code>data/settings.json</code>，测试连接和调用模型时用于接口认证。</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="section-icon" data-icon="monitor"></div><h3>AM12 连接</h3><span class="sub">AVEVA Marine 12.1 Design</span></div>
+            <div class="card-body">
+              <div class="field"><label>运行模式</label>
+                <div class="seg" id="set-mode"><button data-v="simulate">演示模式（模拟 AM12）</button><button data-v="live">真实 AM12</button></div>
+                <span class="hint">演示模式无需安装 AM12；真实模式通过 AM12 命令窗口执行生成的 PML 宏，并实时截取 AM12 画面。</span>
+              </div>
+              <div class="grid2" style="margin-top:14px">
+                <div class="field"><label>AM12 窗口标题关键字</label><input class="input mono" id="set-title" placeholder="AVEVA"></div>
+                <div class="field"><label>宏文件目录（建议纯英文路径）</label><input class="input mono" id="set-macro" placeholder="C:\AI2D3D\macros"></div>
+                <div class="field"><label for="set-test-site">独立测试 SITE</label><input class="input mono" id="set-test-site"></div>
+                <div class="field"><label for="set-test-zone">独立测试 ZONE</label><input class="input mono" id="set-test-zone"></div>
+              </div>
+              <div class="switch-row" style="margin-top:10px"><div class="txt"><b>完成后导出 RVM</b><span>真实模式下额外从 AM12 导出 .rvm 三维文件（实验功能）</span></div><label class="switch"><input type="checkbox" id="set-rvm"><span class="track"></span></label></div>
+              <div style="margin-top:6px"><button class="btn sm" id="test-am12"><span data-icon="zap"></span>检测 AM12</button><span class="test-result" id="test-am12-res"></span></div>
+              <div class="notice warn" style="margin-top:14px"><span data-icon="alert"></span><div>真实模式需要在装有 AM12 的电脑上运行，并安装 <code>pip install pywinauto</code>。请先打开 AM12 Design 和项目，并通过 Display → Command Line 打开命令窗口。</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="section-icon" data-icon="file"></div><h3>CAD 图纸读取</h3></div>
+            <div class="card-body">
+              <div class="field"><label>ODA File Converter 路径（读取 DWG 时需要）</label><input class="input mono" id="set-oda" placeholder="自动检测 C:\Program Files\ODA\ODAFileConverter…\ODAFileConverter.exe"><span class="hint" id="set-oda-hint"></span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="section-icon" data-icon="check"></div><h3>验收与修正</h3></div>
+            <div class="card-body grid2">
+              <div class="field"><label for="set-repair">自动孔距修正</label><select class="input" id="set-repair"><option value="1">最多一轮</option><option value="0">关闭</option></select></div>
+              <div class="field"><label for="set-tolerance">工程尺寸验收容差</label><select class="input" id="set-tolerance"><option value="0.001">0.001 mm</option><option value="0.0005">0.0005 mm</option></select></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="section-icon" data-icon="layers"></div><h3>默认层级</h3></div>
+            <div class="card-body"><div class="grid2">
+              <div class="field"><label>默认 SITE</label><input class="input mono" id="set-site"></div>
+              <div class="field"><label>默认 ZONE</label><input class="input mono" id="set-zone"></div>
+            </div></div>
+          </div>
+          <div class="settings-actions"><button class="btn" id="set-reset">放弃修改</button><button class="btn primary" id="set-save"><span data-icon="check"></span>保存设置</button></div>
+        </div>
+      </section>
+
+      <!-- ============================== help -->
+      <section class="page" id="page-help">
+        <div class="settings-wrap" style="max-width:1100px">
+          <div class="card">
+            <div class="card-head"><div class="section-icon" data-icon="zap"></div><h3>工作原理</h3></div>
+            <div class="card-body">
+              <div class="flow">
+                <div class="flow-step"><div class="flow-ic" data-icon="file"></div><b>图纸解析</b><p>提取图线、文字与尺寸，标定比例</p></div>
+                <div class="flow-step"><div class="flow-ic" data-icon="sparkles"></div><b>看图量线</b><p>AI 看整张图，自己放大细节，量出每条线的准确位置</p></div>
+                <div class="flow-step"><div class="flow-ic" data-icon="scan"></div><b>建模与对图</b><p>AI 交出零件，程序叠回原图逐条边比对，不对就让它改</p></div>
+                <div class="flow-step"><div class="flow-ic" data-icon="cube"></div><b>输出</b><p>生成 STEP 与 AM12 宏，没解决的列为待确认</p></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div class="section-icon" data-icon="help"></div><h3>常见问题</h3></div>
+            <div class="card-body faq">
+              <details open><summary>支持哪些图纸？</summary><p>有主视图、俯视图或侧视图，并标了尺寸的图纸都可以，不区分设备种类。模型由长方体、圆柱、圆锥、异形板、管路、回转体和孔拼成；复杂曲面只能做近似形状，断开画法和斜放的圆管目前不支持。</p></details>
+              <details><summary>为什么有「待确认项」？</summary><p>改过几轮仍然对不上图线的零件会保留，并列为待确认项。图上没有尺寸、也量不出来的零件不会建模，会写明原因。</p></details>
+              <details><summary>图纸会发送到哪里？</summary><p>图纸图像、文字与图形数据会发送至「设置」中配置的 AI 接口，使用前请确认已获授权。建模需要网络连接。</p></details>
+              <details><summary>如何在 AM12 中打开？</summary><p>下载 PML 宏（.mac），在 AM12 Design 命令窗口中执行。首次使用请在独立测试 ZONE 中验证。</p></details>
+              <details><summary>其他输出文件有什么用途？</summary><p>STEP 为精确实体，可用于主流三维软件；OBJ、STL、GLB 用于预览与评审；JSON 为完整建模方案。</p></details>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body about">
+              <img src="/static/assets/logo.svg?v=6" alt="">
+              <div class="meta"><b style="color:var(--ink-900);font-size:15px">AI 三维建模助手</b><br>版本 <span id="about-version">—</span><br>适用于 AVEVA Marine 12.1（AM12）Design 模块</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<div class="toasts" id="toasts"></div>
+<div id="modal-root"></div>
+<script>
+  // A failed module import must not leave the user behind a permanent splash.
+  setTimeout(function () {
+    var status = document.getElementById('splash-status');
+    if (status) {
+      status.textContent = location.protocol === 'file:'
+        ? '请完整解压软件包，双击“启动.bat”打开，不要直接打开网页文件。'
+        : '未能加载本机界面。请确认解压完整，并用新版 Edge 或 Chrome 打开启动窗口显示的本机地址。';
+    }
+  }, 10000);
+</script>
+<script type="module" src="/static/js/app.js?v=0.13.3-12"></script>
+</body>
+</html>
