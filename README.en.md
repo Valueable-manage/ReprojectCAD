@@ -1,4 +1,4 @@
-# 2dto3d · 2D drawings to 3D CAD models with AI
+# ReprojectCAD · 2D drawings to 3D CAD models with AI
 
 [中文](README.md) | English
 

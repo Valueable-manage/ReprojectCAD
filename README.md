@@ -1,4 +1,4 @@
-# 2dto3d · AI 二维图纸自动三维建模
+# ReprojectCAD · AI 二维图纸自动三维建模
 
 中文 | [English](README.en.md)
 
